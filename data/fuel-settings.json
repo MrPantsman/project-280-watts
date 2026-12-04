@@ -1,6 +1,6 @@
 {
   "baseline": 1850,
-  "offset": 175,
+  "offset": 150,
   "resting": 1650,
   "ge": 23,
   "strength": 125,
@@ -19,7 +19,9 @@
   "capKey": 300,
   "logRide": 1,
   "smooth": 1,
-  "excluded": {},
+  "excluded": {
+    "2026-11-25": true
+  },
   "complete": {
     "2026-11-18": true
   }
