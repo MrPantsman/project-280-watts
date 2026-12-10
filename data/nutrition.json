@@ -1,5 +1,12 @@
 [
 {
+  "date": "2026-12-10",
+"calorie_samples": 5,
+  "calories": 2501.98236083984,
+  "carbs": 293.2243309021,
+  "protein": 167.389593601227,
+  "fat": 66.4539966583252
+},{
   "date": "2026-12-09",
 "calorie_samples": 4,
   "calories": 2295.59234619141,
@@ -281,13 +288,6 @@
   "fat": null
 },{
   "date": "2026-10-30",
-"calorie_samples": 0,
-  "calories": null,
-  "carbs": null,
-  "protein": null,
-  "fat": null
-},{
-  "date": "2026-10-29",
 "calorie_samples": 0,
   "calories": null,
   "carbs": null,
