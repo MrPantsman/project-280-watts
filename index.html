@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1420"><title>Project 270 · Fuel V28</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1420"><title>Project 270 · Fuel V29</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1420;--panel:#162638;--panel2:#1d3248;--line:#34495d;--text:#e9f2fc;--muted:#a9bed0;--teal:#40b8a0;--amber:#f3c36d;--red:#f27b7b;--green:#4bc69a;--blue:#6fb3ff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif}
@@ -29,7 +29,7 @@ ul{margin:6px 0 6px 18px;padding:0}li{margin:3px 0;line-height:1.45}
 @media(max-width:560px){.row{grid-template-columns:70px 1fr 96px}.tab{font-size:12px}.big{font-size:19px}}
 </style></head><body><main>
 <div class="muted" style="font-size:12px;letter-spacing:.05em">PROJECT 270 · CYCLING NUTRITION</div>
-<h1>Fuel <span style="font-size:13px;color:var(--muted);font-weight:400">V28 · timeline, day types, flex</span></h1>
+<h1>Fuel <span style="font-size:13px;color:var(--muted);font-weight:400">V29 · tomorrow plan, 11:45 default</span></h1>
 <p class="note" id="status">Loading data…</p>
 <nav class="nav" id="nav">
 <button class="tab" data-p="today" aria-selected="true">Today</button><button class="tab" data-p="week" aria-selected="false">Week</button><button class="tab" data-p="review" aria-selected="false">Review</button><button class="tab" data-p="trend" aria-selected="false">Trend</button><button class="tab" data-p="settings" aria-selected="false">Settings</button></nav>
@@ -60,7 +60,7 @@ let TODAY=dk(new Date());
 
 /* ============ settings ============ */
 const SKEY='p280v24_settings',EKEY='p280v24_excl',PKEY='p280v24_snap';
-const DEF={baseline:1850,offset:0,resting:1650,ge:23,strength:125,protein:2.0,fatMin:0.7,fatPct:20,restCarb:2.0,recAdd:0.5,prepAdd:0.5,rate:0.15,eaFloor:25,bfDefault:24,capRest:350,capEasy:250,capMod:150,capKey:300,logRide:1,smooth:1,catchup:0,defStartH:8};
+const DEF={baseline:1850,offset:0,resting:1650,ge:23,strength:125,protein:2.0,fatMin:0.7,fatPct:20,restCarb:2.0,recAdd:0.5,prepAdd:0.5,rate:0.15,eaFloor:25,bfDefault:24,capRest:350,capEasy:250,capMod:150,capKey:300,logRide:1,smooth:1,catchup:0,defStartH:11.75};
 const CFG=[
  ['baseline','Non-exercise baseline (kcal/day)',1200,3500,25,'Everything except exercise: resting rate, daily movement, digestion. Your 14-day data suggested roughly 1,950; calibrate on the Trend tab.'],
  ['offset','Logged-kcal offset (kcal/day)',-500,800,5,'Added to modelled maintenance so targets are in the same units as your food log. Set it from the Trend tab once calibration is ready.'],
@@ -373,12 +373,12 @@ function bindOvr(){
   const d=x.dataset.ovr;if(x.value)OVR[d]=x.value;else if(SH_OVR[d])OVR[d]='auto';else delete OVR[d];
   try{localStorage.setItem('p280v24_ovr',JSON.stringify(OVR))}catch(e){}renderAll()}));
 }
-function timelineHtml(d){
+function timelineHtml(d,tmw){
  const c=d.c,w=d.w,r5=v=>Math.round(v/5)*5;if(!c.sessions.length)return'';
  const S=c.sessions.map(s=>Object.assign({s},sessStart(s))).sort((a,b)=>a.min-b.min);
  const blocks=[];for(const x of S){const end=x.min+x.s.mins,last=blocks[blocks.length-1];if(last&&x.min-last.end<120){last.items.push(x);last.end=Math.max(last.end,end)}else blocks.push({start:x.min,end,items:[x]})}
  const nx=core(addDays(d.date,1)).sessions.map(sessStart).sort((a,b)=>a.min-b.min)[0];
- const isToday=d.date===TODAY,nowM=(()=>{const n=new Date();return n.getHours()*60+n.getMinutes()})();
+ const isToday=!tmw&&d.date===TODAY,nowM=(()=>{const n=new Date();return n.getHours()*60+n.getMinutes()})();
  const rows=[];let assumed=false;
  blocks.forEach((b,bi)=>{
   const rides=b.items.filter(x=>x.s.kind==='ride'),pend=b.items.filter(x=>!x.s.done),heavy=rides.some(x=>x.s.int==='key'||x.s.mins>=120),big=rides.some(x=>x.s.mins>=45);
@@ -398,7 +398,15 @@ function timelineHtml(d){
   const prot=r5(w*.3);
   row('by '+hm(b.end+120),'<b>After:</b> '+prot+' g protein (0.25–0.4 g/kg per dose, ISSN 2017) with a carbohydrate meal. '+(gapH!=null&&gapH<8?'<span class="warn">Next session starts in about '+N1(gapH)+' h: refuel quickly, about '+r5(w*1)+'–'+r5(w*1.2)+' g carbohydrate per hour for the first 4 h.</span>':(gapH!=null?'Next session is about '+N0(gapH)+' h away, so the daily total matters more than timing.':'')),isToday&&nowM>b.end+120);
  });
- return'<section class="panel"><h2>Session timeline</h2><div class="scroll"><table style="min-width:0"><tbody>'+rows.join('')+'</tbody></table></div>'
+ if(tmw){
+  const bigRide=c.rides.some(r=>r.mins>=45),packG=c.rides.reduce((s,r)=>s+(r.fuel&&r.fuel.g?r.fuel.g*r.mins/60:0),0),first=S[0];
+  const pre=[];
+  if(bigRide)pre.push('<tr><td style="white-space:nowrap"><b>Tonight</b></td><td>Make dinner carbohydrate-rich (rice, pasta, potatoes, bread) and go to bed on time. '+(d.adds>0?'Today\'s carbohydrate target already includes the extra '+N1(d.adds)+' g/kg for tomorrow. ':'')+'Set out the pre-ride snack'+(packG>0?' and pack about <b>'+N0(packG)+' g</b> of ride carbohydrate (gels, drink mix or bars)':'')+'.</td></tr>');
+  else pre.push('<tr><td style="white-space:nowrap"><b>Tonight</b></td><td>Nothing special needed: normal meals and the day targets above.</td></tr>');
+  rows.unshift(pre[0]);
+  void first;
+ }
+ return'<section class="panel"'+(tmw?' id="tmw"':'')+'><h2>'+(tmw?'Tomorrow: plan to read tonight · '+esc(dayLabel(d.date)):'Session timeline')+'</h2><div class="scroll"><table style="min-width:0"><tbody>'+rows.join('')+'</tbody></table></div>'
   +(assumed?'<p class="note warn">A session shows no start time in Intervals, so '+hm(Math.round(SET.defStartH*60))+' is assumed. Set the real time on the session in Intervals (or change the assumed hour in Settings).</p>':'')
   +'<p class="note">Times come from the session start in Intervals, not from when you logged food: Apple Health only gives daily totals to this page. Gaps over 8 h between sessions need no special refuelling (ACSM/AND/DC 2016). Timing amounts follow ACSM/AND/DC 2016 and the ISSN 2017 nutrient-timing stand; the 0.5 g/kg quick option is a judgement.</p></section>';
 }
@@ -445,7 +453,7 @@ function renderToday(){
  if(MEALS==null)MEALS=defaultMeals();
  const pendFuel=c.rides.filter(r=>!r.done).reduce((s,r)=>s+r.fuel.g*r.mins/60,0);
  const pvaOn=c.rides.some(x=>x.done)&&plannedCore(TODAY).rides.length>0,pr0=pvaOn?planRange(TODAY,7,true)[0]:null,A=pvaOn?pr0:d;
- let h=todayPanel(A,pvaOn?'Today · '+esc(dayLabel(TODAY))+' · as planned':'Today · '+esc(dayLabel(TODAY)),null,!pvaOn);
+ let h=(new Date().getHours()>=16?'<p class="note"><a href="#tmw">Jump to tomorrow\'s plan ↓</a></p>':'')+todayPanel(A,pvaOn?'Today · '+esc(dayLabel(TODAY))+' · as planned':'Today · '+esc(dayLabel(TODAY)),null,!pvaOn);
  if(pvaOn)h+=todayPanel(d,'Today · updated for what you did',pr0,true);
  h+=planVsActualHtml(d);
  h+=timelineHtml(d);
@@ -471,6 +479,7 @@ function renderToday(){
  h+='<section class="panel"><h2>Tomorrow · '+esc(dayLabel(addDays(TODAY,1)))+' '+tag(t.c.tier)+'</h2><p><b>'+esc(t.c.label)+'</b></p>'+dayTypeSel(t.date,t.c)+'<div class="grid"><div class="m"><small>Target intake</small><b>'+N0(t.intake)+' kcal</b><small>maintenance '+N0(t.M)+(t.deficit>0?' · −'+t.deficit:'')+'</small></div><div class="m"><small>Carbohydrate</small><b>'+N0(t.C)+' g</b><small>'+N2(t.carbKg)+' g/kg'+(t.c.fuelG>0?' · ~'+N0(t.c.fuelG)+' g on bike':'')+'</small></div><div class="m"><small>Protein</small><b>'+N0(t.P)+' g</b></div><div class="m"><small>Fat</small><b>'+N0(t.fat)+' g</b></div></div>'
   +(t.c.rides.length?'<p class="note">On the bike: '+t.c.rides.map(r=>esc(r.name)+(()=>{const q=sessStart(r);return q.assumed?'':' at '+hm(q.min)})()+' '+N0(r.mins)+' min, '+(r.fuel.g?r.fuel.g+' g/h':'fuel optional')).join(' · ')+'. Tonight: carbohydrate-containing dinner, and the breakfast 1–4 h before is the one that counts.</p>':'')
   +(t.notes.length?'<p class="note">'+t.notes.map(esc).join(' · ')+'</p>':'')+'</section>';
+ h+=timelineHtml(t,true);
  root.innerHTML=h;
  root.querySelectorAll('#mealChips .chip').forEach(b=>b.addEventListener('click',()=>{MEALS=+b.dataset.n;renderToday()}));
 }
