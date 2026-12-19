@@ -19,10 +19,13 @@
   "capKey": 300,
   "logRide": 1,
   "smooth": 1,
+  "catchup": 50,
+  "defStartH": 11.75,
   "excluded": {
     "2026-11-25": true
   },
   "complete": {
     "2026-11-18": true
-  }
+  },
+  "dayType": {}
 }
