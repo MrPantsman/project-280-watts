@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1420"><title>Project 270 · Fuel V25</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1420"><title>Project 270 · Fuel V28</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1420;--panel:#162638;--panel2:#1d3248;--line:#34495d;--text:#e9f2fc;--muted:#a9bed0;--teal:#40b8a0;--amber:#f3c36d;--red:#f27b7b;--green:#4bc69a;--blue:#6fb3ff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif}
@@ -29,7 +29,7 @@ ul{margin:6px 0 6px 18px;padding:0}li{margin:3px 0;line-height:1.45}
 @media(max-width:560px){.row{grid-template-columns:70px 1fr 96px}.tab{font-size:12px}.big{font-size:19px}}
 </style></head><body><main>
 <div class="muted" style="font-size:12px;letter-spacing:.05em">PROJECT 270 · CYCLING NUTRITION</div>
-<h1>Fuel <span style="font-size:13px;color:var(--muted);font-weight:400">V26 · plan vs actual, food from Intervals</span></h1>
+<h1>Fuel <span style="font-size:13px;color:var(--muted);font-weight:400">V28 · timeline, day types, flex</span></h1>
 <p class="note" id="status">Loading data…</p>
 <nav class="nav" id="nav">
 <button class="tab" data-p="today" aria-selected="true">Today</button><button class="tab" data-p="week" aria-selected="false">Week</button><button class="tab" data-p="review" aria-selected="false">Review</button><button class="tab" data-p="trend" aria-selected="false">Trend</button><button class="tab" data-p="settings" aria-selected="false">Settings</button></nav>
@@ -60,7 +60,7 @@ let TODAY=dk(new Date());
 
 /* ============ settings ============ */
 const SKEY='p280v24_settings',EKEY='p280v24_excl',PKEY='p280v24_snap';
-const DEF={baseline:1850,offset:0,resting:1650,ge:23,strength:125,protein:2.0,fatMin:0.7,fatPct:20,restCarb:2.0,recAdd:0.5,prepAdd:0.5,rate:0.15,eaFloor:25,bfDefault:24,capRest:350,capEasy:250,capMod:150,capKey:300,logRide:1,smooth:1};
+const DEF={baseline:1850,offset:0,resting:1650,ge:23,strength:125,protein:2.0,fatMin:0.7,fatPct:20,restCarb:2.0,recAdd:0.5,prepAdd:0.5,rate:0.15,eaFloor:25,bfDefault:24,capRest:350,capEasy:250,capMod:150,capKey:300,logRide:1,smooth:1,catchup:0,defStartH:8};
 const CFG=[
  ['baseline','Non-exercise baseline (kcal/day)',1200,3500,25,'Everything except exercise: resting rate, daily movement, digestion. Your 14-day data suggested roughly 1,950; calibrate on the Trend tab.'],
  ['offset','Logged-kcal offset (kcal/day)',-500,800,5,'Added to modelled maintenance so targets are in the same units as your food log. Set it from the Trend tab once calibration is ready.'],
@@ -79,7 +79,9 @@ const CFG=[
  ['capRest','Max deficit: rest day (kcal)',0,800,25,''],
  ['capEasy','Max deficit: easy/light day (kcal)',0,600,25,''],
  ['capMod','Max deficit: tempo day (kcal)',0,400,25,''],
- ['capKey','Max deficit: key or long day (kcal)',0,600,25,'Taken from fat only, never from the carbohydrate the session needs. Set 0 to protect hard days completely.']
+ ['capKey','Max deficit: key or long day (kcal)',0,600,25,'Taken from fat only, never from the carbohydrate the session needs. Set 0 to protect hard days completely.'],
+ ['catchup','Catch-up when a session is shorter than planned (%)',0,100,25,'Removes this share of the energy you did not burn (versus plan) from carbohydrate, on top of what the carbohydrate bands already take off. Never touches protein and never goes below the lowest band for that session. 0 = off.'],
+ ['defStartH','Assumed start hour when Intervals has no time (24 h)',4,20,.25,'Used for the meal timeline when a session shows 00:00 in Intervals. Set the real time on the session in Intervals to replace it.']
 ];
 const LKEY='p280v24_local';
 let SHARED={},LOCAL={},SET=Object.assign({},DEF),SHARED_STATE='not checked yet';
@@ -91,7 +93,9 @@ applySettings();
 function setSetting(k,v){const base=Object.assign({},DEF,SHARED)[k];if(v===base)delete LOCAL[k];else LOCAL[k]=v;applySettings();saveLocal()}
 let EXCL={};try{EXCL=JSON.parse(localStorage.getItem(EKEY)||'{}')||{}}catch(e){}
 let TRUST={};try{TRUST=JSON.parse(localStorage.getItem('p280v24_trust')||'{}')||{}}catch(e){}
-let SH_EX={},SH_TR={};
+let SH_EX={},SH_TR={},SH_OVR={};let OVR={};try{OVR=JSON.parse(localStorage.getItem('p280v24_ovr')||'{}')||{}}catch(e){}
+const OVR_OK=['rest','easy','moderate','key','long'];
+function ovrOf(date){const v=OVR[date]!=null?OVR[date]:SH_OVR[date];return OVR_OK.includes(v)?v:null}
 let SNAP={};try{SNAP=JSON.parse(localStorage.getItem(PKEY)||'{}')||{}}catch(e){}
 
 /* ============ data ============ */
@@ -158,7 +162,7 @@ function rideFrom(e,done){
  const doc=e.workout_doc||{},secs=+(doc.duration||e.moving_time||e.time_target)||0,watts=+doc.average_watts||0,j=+e.joules||(secs&&watts?secs*watts:0);
  return{kind:'ride',done:false,name:e.name||'Ride',mins:secs/60,kj:j/1000,zones:zonesP(e),load:+e.icu_training_load||0,IF:(+e.icu_intensity||0)/100,carbsIn:null,carbsUsed:null,start:e.start_date_local}
 }
-function strFrom(e,done){return{kind:'strength',done,name:e.name||'Strength',mins:((+e.moving_time)||1800)/60}}
+function strFrom(e,done){return{kind:'strength',done,name:e.name||'Strength',mins:((+e.moving_time)||1800)/60,start:e.start_date_local}}
 function sessionsFor(date){
  const done=CB[date]||[],plan=PB[date]||[],out=[];
  const dR=done.filter(a=>isRideT(a.type)),dS=done.filter(isStrengthEv);
@@ -201,11 +205,13 @@ function coreFrom(date,planOnly){
   if(RANK[rt]>RANK[tier])tier=rt;
  }
  if(strs.length){if(carbKg==null)carbKg=3.0;if(RANK.light>RANK[tier])tier='light'}
+ const ov=ovrOf(date);
+ if(ov){tier=ov;if(ov==='rest')carbKg=null;else{const tb=ov==='easy'?TAB.easy:ov==='moderate'?TAB.moderate:TAB.key;carbKg=lookup(tb,ov==='long'?Math.max(maxMins,150):(maxMins||60))}}
  const cyc=Math.max(0,gross-SET.resting*hours/24);
  const str=strs.reduce((s,x)=>s+SET.strength*clamp(x.mins/30,.3,1.5),0);
  const names=sf.sessions.map(s=>s.name);
  const label=names.length?names.join(' + '):sf.rest?'Rest day':sf.known?'No session':'No calendar event';
- const c={date,sessions:sf.sessions,rides,strs,missed:sf.missed,known:sf.known,label,hours,kj,noPower,cyc,str,exercise:cyc+str,carbKg,tier,fuelG,maxMins,
+ const c={date,sessions:sf.sessions,rides,strs,missed:sf.missed,known:sf.known,label,hours,kj,noPower,cyc,str,exercise:cyc+str,carbKg,tier,overridden:ov,fuelG,maxMins,
   fuelGph:hours>0?fuelG/hours:0,pending:sf.sessions.some(s=>!s.done)};
  CACHE.set(ck,c);return c;
 }
@@ -221,7 +227,10 @@ function baseDay(date,planOnly){
  if(kg==null||c.tier==='rest'){kg=SET.restCarb}
  if(lowDay&&prevBig){adds+=SET.recAdd;why.push('recovery +'+SET.recAdd+' g/kg ('+(p.tier==='long'?'long ride':'hard session')+' yesterday)')}
  if(!(c.tier==='long'||c.tier==='key')&&nextBig){adds+=SET.prepAdd;why.push('preparation +'+SET.prepAdd+' g/kg ('+(n.tier==='long'?'long ride':'key session')+' tomorrow)')}
- adds=Math.min(adds,1);const carbKg=kg+adds;
+ adds=Math.min(adds,1);let carbKg=kg+adds;
+ if(!planOnly&&SET.catchup>0&&c.rides.some(r=>r.done)){const pc=plannedCore(date);if(pc.rides.length){const unspent=pc.exercise-c.exercise;if(unspent>0){
+  const kgP=(pc.carbKg==null||pc.tier==='rest')?SET.restCarb:pc.carbKg,already=Math.max(0,(kgP+adds-carbKg)*w),want=SET.catchup/100*unspent/4,floorKg=adds+Math.max(...c.rides.map(r=>TAB[r.int][0][1])),trim=Math.max(0,Math.min(want-already,(carbKg-floorKg)*w));
+  if(trim>=5){carbKg-=trim/w;why.push('catch-up −'+N0(trim)+' g carbohydrate (about '+N0(unspent)+' kcal less exercise than planned)')}}}}
  const P=w*SET.protein,Fl=w*SET.fatMin,C=r5(carbKg*w),Pc=4*P+4*C,required=Math.max(Pc+9*Fl,Pc/(1-clamp(SET.fatPct,0,40)/100));
  const M=SET.baseline+SET.offset+c.exercise;
  const eaRoom=Math.max(0,M-c.exercise-SET.eaFloor*ffm);
@@ -240,8 +249,8 @@ function planRange(start,n,planOnlyFirst){
   if(c.noPower)notes.push('ride power missing: exercise energy understated');
   if(!c.known&&r.date>=TODAY)notes.push('no calendar event: rest not confirmed');
   const ea=(intake-c.exercise)/r.ffm;
-  const hrs=c.hours;
-  return Object.assign({},r,{Fl:Fle,deficit:d,intake,fat,gap,ea,notes,bike:{gph:c.fuelGph,total:c.fuelG,hours:hrs},budgetFrac:f,sumCap,B});
+  const hrs=c.hours;const minIntake=Math.max(r.required,SET.eaFloor*r.ffm+c.exercise),flex=Math.max(0,intake-minIntake);
+  return Object.assign({},r,{Fl:Fle,deficit:d,intake,fat,gap,ea,notes,bike:{gph:c.fuelGph,total:c.fuelG,hours:hrs},budgetFrac:f,sumCap,B,minIntake,flex});
  });
 }
 const planDay=date=>planRange(date,7)[0];
@@ -342,9 +351,9 @@ function planVsActualHtml(d){
  return'<section class="panel"><details><summary style="cursor:pointer;font-weight:600;font-size:16px">Plan vs what you did · details</summary><table style="min-width:0;margin-top:8px"><thead><tr><th></th><th>Planned</th><th>Done (change)</th></tr></thead><tbody>'+R.join('')+'</tbody></table><p class="note">'+esc(msg)+'</p></details></section>';
 }
 
-function todayPanel(x,title,ref){
+function todayPanel(x,title,ref,sel){
  const c=x.c,dv=(a,b,u)=>{if(!ref)return'';const df=a-b;return Math.abs(df)<0.5?'<small>same as plan</small>':'<small>'+(df>0?'+':'−')+N0(Math.abs(df))+u+' vs plan</small>'};
- let h='<section class="panel"><h2>'+title+' '+tag(c.tier)+'</h2><p><b>'+esc(c.label)+'</b></p>';
+ let h='<section class="panel"><h2>'+title+' '+tag(c.tier)+'</h2><p><b>'+esc(c.label)+'</b></p>'+(sel?dayTypeSel(x.date,c):'');
  h+='<div class="grid"><div class="m"><small>Target intake</small><b>'+N0(x.intake)+' kcal</b><small>Modelled maintenance '+N0(x.M)+' · '+(x.deficit>0?'deficit −'+x.deficit:x.gap>25?'+'+N0(x.gap)+' above':'at maintenance')+'</small>'+dv(x.intake,ref&&ref.intake,' kcal')+'</div>'
   +'<div class="m"><small>Carbohydrate</small><b>'+N0(x.C)+' g</b><small>'+N2(x.carbKg)+' g/kg'+(c.fuelG>0?' · includes ~'+N0(c.fuelG)+' g on bike':'')+'</small>'+dv(x.C,ref&&ref.C,' g')+'</div>'
   +'<div class="m"><small>Protein</small><b>'+N0(x.P)+' g</b><small>'+N1(SET.protein)+' g/kg</small>'+dv(x.P,ref&&ref.P,' g')+'</div>'
@@ -352,15 +361,94 @@ function todayPanel(x,title,ref){
  if(x.notes.length)h+='<p class="note">'+x.notes.map(esc).join(' · ')+'</p>';
  return h+'</section>';
 }
+
+const hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+function sessStart(s){const m=/T(\d\d):(\d\d)/.exec(s.start||'');if(m&&!(m[1]==='00'&&m[2]==='00'))return{min:+m[1]*60+ +m[2],assumed:false};return{min:Math.round(SET.defStartH*60),assumed:true}}
+function dayTypeSel(date,c){
+ const o=ovrOf(date)||'',opts=[['','Auto'],['rest','Rest'],['easy','Easy'],['moderate','Tempo'],['key','Key'],['long','Long']];
+ return'<label style="font-size:11px;display:block;margin:4px 0">Day type: <select data-ovr="'+date+'" style="width:auto;font-size:12px;padding:2px 4px">'+opts.map(([v,l])=>'<option value="'+v+'"'+(v===o?' selected':'')+'>'+l+(v===''?' ('+(c.overridden?'off':c.tier)+')':'')+'</option>').join('')+'</select></label>';
+}
+function bindOvr(){
+ document.querySelectorAll('[data-ovr]').forEach(x=>x.addEventListener('change',()=>{
+  const d=x.dataset.ovr;if(x.value)OVR[d]=x.value;else if(SH_OVR[d])OVR[d]='auto';else delete OVR[d];
+  try{localStorage.setItem('p280v24_ovr',JSON.stringify(OVR))}catch(e){}renderAll()}));
+}
+function timelineHtml(d){
+ const c=d.c,w=d.w,r5=v=>Math.round(v/5)*5;if(!c.sessions.length)return'';
+ const S=c.sessions.map(s=>Object.assign({s},sessStart(s))).sort((a,b)=>a.min-b.min);
+ const blocks=[];for(const x of S){const end=x.min+x.s.mins,last=blocks[blocks.length-1];if(last&&x.min-last.end<120){last.items.push(x);last.end=Math.max(last.end,end)}else blocks.push({start:x.min,end,items:[x]})}
+ const nx=core(addDays(d.date,1)).sessions.map(sessStart).sort((a,b)=>a.min-b.min)[0];
+ const isToday=d.date===TODAY,nowM=(()=>{const n=new Date();return n.getHours()*60+n.getMinutes()})();
+ const rows=[];let assumed=false;
+ blocks.forEach((b,bi)=>{
+  const rides=b.items.filter(x=>x.s.kind==='ride'),pend=b.items.filter(x=>!x.s.done),heavy=rides.some(x=>x.s.int==='key'||x.s.mins>=120),big=rides.some(x=>x.s.mins>=45);
+  if(b.items.some(x=>x.assumed))assumed=true;
+  const names=b.items.map(x=>x.s.name).join(' + ');
+  const nextStart=bi<blocks.length-1?blocks[bi+1].start:(nx?1440+nx.min:null),gapH=nextStart!=null?(nextStart-b.end)/60:null;
+  const row=(t,txt,past)=>rows.push('<tr'+(past?' style="opacity:.55"':'')+'><td style="white-space:nowrap"><b>'+t+'</b></td><td>'+txt+'</td></tr>');
+  if(pend.length){
+   if(big){const full=r5(w*(heavy?2:1)),quick=r5(w*.5);
+    if(b.start<510)row(hm(b.start-60)+'–'+hm(b.start-30),'<b>Before:</b> about '+quick+' g (0.5 g/kg) of easy carbohydrate (banana, bagel with jam, juice) and a carbohydrate-rich evening meal the night before. If you are up 2–3 h early, a bigger '+full+' g meal is better (ACSM range 1–4 g/kg at 1–4 h before). The 0.5 g/kg amount is a judgement: test it in training, not on a key day.',isToday&&nowM>b.start-30);
+    else row(hm(b.start-180)+'–'+hm(b.start-60),'<b>Before:</b> about '+full+' g carbohydrate ('+(heavy?'2':'1')+' g/kg, low fibre) 1–3 h before; the ACSM range is 1–4 g/kg at 1–4 h before. If you have less time, about '+quick+' g (0.5 g/kg, a judgement).',isToday&&nowM>b.start-60)}
+   else row(hm(b.start-120)+'–'+hm(b.start-30),'<b>Before:</b> optional light carbohydrate snack; no special loading needed.',isToday&&nowM>b.start-30);
+  }
+  const during=rides.filter(x=>!x.s.done).map(x=>x.s.fuel&&x.s.fuel.g?x.s.fuel.g+' g/h (about '+N0(x.s.fuel.g*x.s.mins/60)+' g)':null).filter(Boolean);
+  const doneC=rides.filter(x=>x.s.done&&x.s.carbsIn!=null).map(x=>N0(x.s.carbsIn)+' g in '+N0(x.s.mins)+' min');
+  row(hm(b.start)+'–'+hm(b.end),'<b>'+esc(names)+'</b>'+(b.items.some(x=>x.assumed)?' <small class="warn">(time assumed)</small>':'')+(during.length?'<br>During: '+during.join(' · '):'')+(doneC.length?'<br>On-bike carbs logged: '+doneC.join(' · '):''),isToday&&nowM>b.end);
+  const prot=r5(w*.3);
+  row('by '+hm(b.end+120),'<b>After:</b> '+prot+' g protein (0.25–0.4 g/kg per dose, ISSN 2017) with a carbohydrate meal. '+(gapH!=null&&gapH<8?'<span class="warn">Next session starts in about '+N1(gapH)+' h: refuel quickly, about '+r5(w*1)+'–'+r5(w*1.2)+' g carbohydrate per hour for the first 4 h.</span>':(gapH!=null?'Next session is about '+N0(gapH)+' h away, so the daily total matters more than timing.':'')),isToday&&nowM>b.end+120);
+ });
+ return'<section class="panel"><h2>Session timeline</h2><div class="scroll"><table style="min-width:0"><tbody>'+rows.join('')+'</tbody></table></div>'
+  +(assumed?'<p class="note warn">A session shows no start time in Intervals, so '+hm(Math.round(SET.defStartH*60))+' is assumed. Set the real time on the session in Intervals (or change the assumed hour in Settings).</p>':'')
+  +'<p class="note">Times come from the session start in Intervals, not from when you logged food: Apple Health only gives daily totals to this page. Gaps over 8 h between sessions need no special refuelling (ACSM/AND/DC 2016). Timing amounts follow ACSM/AND/DC 2016 and the ISSN 2017 nutrient-timing stand; the 0.5 g/kg quick option is a judgement.</p></section>';
+}
+function flexTodayHtml(d){
+ const tier=d.c.tier,min=Math.round(d.minIntake/5)*5;
+ if(d.flex<50)return'<p class="note"><b>Flex:</b> none today. The target is already close to the minimum for protein, session carbohydrate and the fat floor ('+N0(min)+' kcal), so there is nothing extra to trim.</p>';
+ const adv=(tier==='rest'||tier==='light'||tier==='easy')?'If you are not hungry, stop at about '+N0(min)+' kcal: do not eat just to hit the number. Trim fat and extra snacks first; keep protein and the carbohydrate your sessions need.':tier==='moderate'?'Small room: trim only if you are genuinely full.':'Hard or long day: keep to the target. Fuelling and recovery matter more than a bigger deficit today.';
+ return'<p class="note"><b>Flex today: '+N0(d.flex)+' kcal</b> above your essentials ('+N0(min)+' kcal: protein floor, session carbohydrate, fat floor and the energy-availability floor). '+adv+'</p>';
+}
+function flexWeekHtml(rows){
+ const lowT=r=>r.c.tier==='rest'||r.c.tier==='light'||r.c.tier==='easy',lowRows=rows.filter(lowT),low=lowRows.reduce((s,r)=>s+r.flex,0);
+ const net=rows.reduce((s,r)=>s+r.intake-r.M,0),w=rows[0].w,cur=-net/7700,withAll=-(net-low)/7700,pct=withAll/w*100;
+ const say=v=>(v>=0?'a loss of ':'a gain of ')+N2(Math.abs(v))+' kg/week';
+ if(low<50){
+  const nR=lowRows.length,carb=Math.round(.5*w*4),fat=Math.round(.1*w*9);
+  return'<p class="note"><b>Flex this week: none.</b> On rest and easy days the targets already sit at your minimums (protein floor, carbohydrate, fat floor), so there is nothing you can skip without cutting an essential. The plan gives '+say(cur)+'. To go further you would change a floor or add exercise: lowering rest-day carbohydrate by 0.5 g/kg frees about '+carb+' kcal on each rest day, and lowering the fat minimum by 0.1 g/kg about '+fat+' kcal a day; I would not cut protein while in a deficit. Extra riding is the cleaner lever: 3 more hours at 150 W is roughly 1,600 kcal a week.</p>';
+ }
+ return'<p class="note"><b>Flex on rest and easy days this week: '+N0(low)+' kcal.</b> That is energy above your essentials that you can skip when you are not hungry. The plan gives '+say(cur)+'; skipping all of it would give '+say(withAll)+' ('+N2(Math.abs(pct))+'% of body weight per week). '+(pct>0.6?'<span class="warn">That is faster than I would run while training hard: in Garthe et al. 2011, about 0.7%/week kept lean mass better than about 1.4%/week, and I treat 0.5–0.6% as the ceiling. Use only part of it.</span>':'That stays inside the slow-loss range (Garthe et al. 2011: about 0.7% of body weight per week preserved lean mass better than about 1.4%).')+'</p>';
+}
+const FOODS={
+ carb:[['cooked white rice',28.2,2.7,'g',25,1],['cooked quinoa',21.3,4.4,'g',25,0],['cooked lentils',20.1,9,'g',25,0],['cooked chickpeas',27.4,8.9,'g',25,0]],
+ unit:[['plain bagel (~90 g)',47,9,1],['slice of white bread',17,3.4,1],['medium banana',27,1.3,1],['250 ml orange juice',24,1,1],['tablespoon of honey',17,0,1]],
+ prot:[['cooked chicken breast',31,'g',10],['cooked salmon',22,'g',10],['0% Greek yoghurt',10,'g',25]]
+};
+function foodIdeasHtml(mealC,remP,n,d){
+ const perC=mealC/n;if(perC<15&&remP/n<10)return'';
+ const hard=d.c.tier==='key'||d.c.tier==='long',r=(v,s)=>Math.max(s,Math.round(v/s)*s);
+ const carbs=[];
+ if(perC>=15){
+  const rice=r(perC/FOODS.carb[0][1]*100,25);carbs.push(rice+' g cooked white rice');
+  if(!hard){const q=r(perC/FOODS.carb[1][1]*100,25);carbs.push(q+' g cooked quinoa');const l=r(perC/FOODS.carb[2][1]*100,25);carbs.push(l+' g cooked lentils (more protein and fibre)')}
+  const bg=Math.max(.5,Math.round(perC/47*2)/2);carbs.push(bg+' bagel'+(bg!==1?'s':'')+' with jam or honey');
+  const bn=Math.max(1,Math.round(perC/27));carbs.push(bn+' banana'+(bn>1?'s':''));
+ }
+ const prot=[];
+ if(remP/n>=10){const py=remP/n;prot.push(r(py/.31,10)+' g cooked chicken breast');prot.push(r(py/.22,10)+' g cooked salmon');prot.push(Math.max(.5,Math.round(py/24*2)/2)+' scoop whey (about 24 g protein, check your label)');prot.push(r(py/.10,25)+' g 0% Greek yoghurt')}
+ return'<h3>What that could look like, per meal</h3><div class="grid"><div class="m"><small>For about '+N0(perC)+' g carbohydrate</small><ul style="margin:6px 0 0 16px;padding:0">'+carbs.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>'
+  +'<div class="m"><small>For about '+N0(remP/n)+' g protein</small><ul style="margin:6px 0 0 16px;padding:0">'+prot.map(x=>'<li>'+x+'</li>').join('')+'</ul></div></div>'
+  +'<p class="note">'+(hard?'On key and long days keep the carbohydrate around the ride low in fibre (rice, bagel or bread with jam or honey, banana, juice) and save lentils, chickpeas and oats for other meals. ':'')+'Options are alternatives for one meal, not a combined list. Values are typical figures per 100 g cooked (USDA-style averages) and vary with brand and cooking, so check labels.</p>';
+}
 function renderToday(){
  const root=$('p-today'),pl=planRange(TODAY,7),d=pl[0],t=pl[1],c=d.c;
  const f=effLogged(TODAY),raw=FOOD[TODAY];
  if(MEALS==null)MEALS=defaultMeals();
  const pendFuel=c.rides.filter(r=>!r.done).reduce((s,r)=>s+r.fuel.g*r.mins/60,0);
  const pvaOn=c.rides.some(x=>x.done)&&plannedCore(TODAY).rides.length>0,pr0=pvaOn?planRange(TODAY,7,true)[0]:null,A=pvaOn?pr0:d;
- let h=todayPanel(A,pvaOn?'Today · '+esc(dayLabel(TODAY))+' · as planned':'Today · '+esc(dayLabel(TODAY)),null);
- if(pvaOn)h+=todayPanel(d,'Today · updated for what you did',pr0);
+ let h=todayPanel(A,pvaOn?'Today · '+esc(dayLabel(TODAY))+' · as planned':'Today · '+esc(dayLabel(TODAY)),null,!pvaOn);
+ if(pvaOn)h+=todayPanel(d,'Today · updated for what you did',pr0,true);
  h+=planVsActualHtml(d);
+ h+=timelineHtml(d);
  h+='<section class="panel"><h2>What\'s left today</h2>';
  if(!raw){
   const last=Object.keys(FOOD).sort().pop();
@@ -377,11 +465,11 @@ function renderToday(){
  const n=MEALS;
  if(c.pending&&pendFuel>0)h+='<p class="note">'+(SET.logRide?'Your remaining carbohydrate includes about '+N0(pendFuel)+' g of ride fuel; log it in MFP so it counts.':'About '+N0(pendFuel)+' g of ride fuel is taken off the carbohydrate left for meals, because you told the planner ride fuel is not in your food log.')+'</p>';
  h+='<div class="grid"><div class="m"><small>Per meal · energy</small><b>'+N0(remK/n)+' kcal</b></div><div class="m"><small>Per meal · carbs</small><b>'+N0(mealC/n)+' g</b></div><div class="m"><small>Per meal · protein</small><b>'+N0(remP/n)+' g</b><small>'+(remP/n>45?'large for one meal: add a protein snack':remP/n<20&&remP>0?'small: fine, or fold into fewer meals':'good size (25–40 g is the usual range)')+'</small></div><div class="m"><small>Per meal · fat</small><b>'+N0(remF/n)+' g</b></div></div>';
- h+='<p class="note">Remaining is the target minus what the feed shows so far (last synced by your Shortcut). Calories left cannot go below zero here; if you are over, the bar turns amber.</p></section>';
+ h+='<p class="note">Remaining is the target minus what the feed shows so far (last synced by your Shortcut). Calories left cannot go below zero here; if you are over, the bar turns amber.</p>'+flexTodayHtml(d)+foodIdeasHtml(mealC,remP,n,d)+'</section>';
  const fp=fuelPlanHtml(d);
  if(fp)h+='<section class="panel"><h2>Session fuelling</h2>'+fp+'</section>';
- h+='<section class="panel"><h2>Tomorrow · '+esc(dayLabel(addDays(TODAY,1)))+' '+tag(t.c.tier)+'</h2><p><b>'+esc(t.c.label)+'</b></p><div class="grid"><div class="m"><small>Target intake</small><b>'+N0(t.intake)+' kcal</b><small>maintenance '+N0(t.M)+(t.deficit>0?' · −'+t.deficit:'')+'</small></div><div class="m"><small>Carbohydrate</small><b>'+N0(t.C)+' g</b><small>'+N2(t.carbKg)+' g/kg'+(t.c.fuelG>0?' · ~'+N0(t.c.fuelG)+' g on bike':'')+'</small></div><div class="m"><small>Protein</small><b>'+N0(t.P)+' g</b></div><div class="m"><small>Fat</small><b>'+N0(t.fat)+' g</b></div></div>'
-  +(t.c.rides.length?'<p class="note">On the bike: '+t.c.rides.map(r=>esc(r.name)+' '+N0(r.mins)+' min, '+(r.fuel.g?r.fuel.g+' g/h':'fuel optional')).join(' · ')+'. Tonight: carbohydrate-containing dinner, and the breakfast 1–4 h before is the one that counts.</p>':'')
+ h+='<section class="panel"><h2>Tomorrow · '+esc(dayLabel(addDays(TODAY,1)))+' '+tag(t.c.tier)+'</h2><p><b>'+esc(t.c.label)+'</b></p>'+dayTypeSel(t.date,t.c)+'<div class="grid"><div class="m"><small>Target intake</small><b>'+N0(t.intake)+' kcal</b><small>maintenance '+N0(t.M)+(t.deficit>0?' · −'+t.deficit:'')+'</small></div><div class="m"><small>Carbohydrate</small><b>'+N0(t.C)+' g</b><small>'+N2(t.carbKg)+' g/kg'+(t.c.fuelG>0?' · ~'+N0(t.c.fuelG)+' g on bike':'')+'</small></div><div class="m"><small>Protein</small><b>'+N0(t.P)+' g</b></div><div class="m"><small>Fat</small><b>'+N0(t.fat)+' g</b></div></div>'
+  +(t.c.rides.length?'<p class="note">On the bike: '+t.c.rides.map(r=>esc(r.name)+(()=>{const q=sessStart(r);return q.assumed?'':' at '+hm(q.min)})()+' '+N0(r.mins)+' min, '+(r.fuel.g?r.fuel.g+' g/h':'fuel optional')).join(' · ')+'. Tonight: carbohydrate-containing dinner, and the breakfast 1–4 h before is the one that counts.</p>':'')
   +(t.notes.length?'<p class="note">'+t.notes.map(esc).join(' · ')+'</p>':'')+'</section>';
  root.innerHTML=h;
  root.querySelectorAll('#mealChips .chip').forEach(b=>b.addEventListener('click',()=>{MEALS=+b.dataset.n;renderToday()}));
@@ -402,12 +490,12 @@ function renderWeek(){
   const lev=[];if(rows.some(r=>r.adds>0))lev.push('recovery/preparation carbohydrate additions');lev.push('the protein or fat floors','the per-day deficit caps in Settings');
   h+='<p class="warn">The week can only fit a −'+N0(got)+' kcal deficit under your rules, short of the −'+N0(B)+' target. What limits it: deficit is only taken from fat above its floor (never from the carbohydrate a session needs), so rest and tempo days have little room once protein, fat floor and carbohydrate are met. Levers: '+lev.join(', ')+'.</p>';
  }
- h+='<div class="scroll"><table><thead><tr><th>Day</th><th>Training</th><th>Intake kcal</th><th>vs maintenance</th><th>Carbs</th><th>On bike</th><th>Protein</th><th>Fat</th><th>EA*</th></tr></thead><tbody>';
+ h+='<div class="scroll"><table><thead><tr><th>Day</th><th>Training</th><th>Intake kcal</th><th>vs maintenance</th><th>Carbs</th><th>On bike</th><th>Protein</th><th>Fat</th><th>EA*</th><th>Flex</th></tr></thead><tbody>';
  for(const r of rows){
   const eaCls=r.ea<SET.eaFloor?'bad':r.ea<30?'warn':'';
-  h+='<tr><td>'+esc(dayLabel(r.date))+'</td><td>'+esc(r.c.label)+' '+tag(r.c.tier)+(r.notes.length?'<br><small>'+r.notes.map(esc).join(' · ')+'</small>':'')+'</td><td><b>'+N0(r.intake)+'</b><br><small>maint. '+N0(r.M)+'</small></td><td>'+(r.deficit>0?'−'+r.deficit:r.gap>25?'+'+N0(r.gap):'≈0')+'</td><td><b>'+N0(r.C)+' g</b><br><small>'+N2(r.carbKg)+' g/kg</small></td><td>'+(r.c.fuelG>0?N0(r.bike.gph)+' g/h<br><small>'+N0(r.c.fuelG)+' g</small>':'—')+'</td><td>'+N0(r.P)+' g</td><td>'+N0(r.fat)+' g</td><td class="'+eaCls+'">'+N0(r.ea)+'</td></tr>';
+  h+='<tr><td>'+esc(dayLabel(r.date))+'</td><td>'+esc(r.c.label)+' '+tag(r.c.tier)+(r.notes.length?'<br><small>'+r.notes.map(esc).join(' · ')+'</small>':'')+dayTypeSel(r.date,r.c)+'</td><td><b>'+N0(r.intake)+'</b><br><small>maint. '+N0(r.M)+'</small></td><td>'+(r.deficit>0?'−'+r.deficit:r.gap>25?'+'+N0(r.gap):'≈0')+'</td><td><b>'+N0(r.C)+' g</b><br><small>'+N2(r.carbKg)+' g/kg</small></td><td>'+(r.c.fuelG>0?N0(r.bike.gph)+' g/h<br><small>'+N0(r.c.fuelG)+' g</small>':'—')+'</td><td>'+N0(r.P)+' g</td><td>'+N0(r.fat)+' g</td><td class="'+eaCls+'">'+N0(r.ea)+'</td><td>'+(r.flex>=25?N0(r.flex):'—')+'</td></tr>';
  }
- h+='</tbody></table></div><p class="note">*EA = energy availability, (intake − net exercise energy) ÷ fat-free mass, in kcal/kg FFM, using FFM ≈ '+N1(rows[0].ffm)+' kg from a smart-scale body-fat estimate (noisy). The 30 kcal/kg threshold comes mostly from studies in women; for men there is no established cut-off, so this is a watch-line, not a diagnosis. Amber below 30, red below your floor ('+SET.eaFloor+').</p>';
+ h+='</tbody></table></div>'+flexWeekHtml(rows)+'<p class="note">*EA = energy availability, (intake − net exercise energy) ÷ fat-free mass, in kcal/kg FFM, using FFM ≈ '+N1(rows[0].ffm)+' kg from a smart-scale body-fat estimate (noisy). The 30 kcal/kg threshold comes mostly from studies in women; for men there is no established cut-off, so this is a watch-line, not a diagnosis. Amber below 30, red below your floor ('+SET.eaFloor+').</p>';
  h+='<p class="note">Order of priorities in the engine: protein, fat floor, the carbohydrate your sessions call for, then the deficit. Deficit is taken from fat first, down to its floor, so session carbohydrate and protein stay intact; key and long days have their own, separate cap. Targets are in logged-kcal units once you apply the Trend-tab offset.</p></section>';
  $('p-week').innerHTML=h;
 }
@@ -456,18 +544,34 @@ function renderReview(){
 }
 
 /* ============ TREND ============ */
+function rollW(k,n){n=n||7;const v=[];for(let i=0;i<n;i++){const d=addDays(k,-i);if(W[d]!=null&&!WOUT[d])v.push(W[d])}return v.length>=3?{avg:mean(v),n:v.length}:null}
+function rollingPanel(){
+ const now=rollW(TODAY),prev=rollW(addDays(TODAY,-7)),m4=rollW(addDays(TODAY,-28));
+ const dlt=(a,b)=>a&&b?a.avg-b.avg:null;
+ const d1=dlt(now,prev),d4=dlt(now,m4);
+ let h='<section class="panel"><h2>Rolling 7-day weight</h2><div class="grid">'
+  +'<div class="m"><small>7-day average (to today)</small><b>'+(now?N1(now.avg)+' kg':'—')+'</b><small>'+(now?now.n+' weigh-ins':'needs ≥3 weigh-ins in 7 days')+'</small></div>'
+  +'<div class="m"><small>Previous 7 days</small><b>'+(prev?N1(prev.avg)+' kg':'—')+'</b><small>'+(prev?prev.n+' weigh-ins':'')+'</small></div>'
+  +'<div class="m"><small>Change vs previous week</small><b>'+(d1!=null?SG(d1,2)+' kg':'—')+'</b><small>'+(d1!=null?SG(d1/now.avg*100,2)+'% of body weight':'')+'</small></div>'
+  +'<div class="m"><small>Change vs 4 weeks ago</small><b>'+(d4!=null?SG(d4,2)+' kg':'—')+'</b><small>'+(d4!=null?SG(d4/4,2)+' kg/wk average':'')+'</small></div></div>';
+ const rows=[];for(let i=0;i<8;i++){const end=addDays(TODAY,-7*i),r=rollW(end),p=rollW(addDays(end,-7));rows.push('<tr><td>'+esc(dayLabel(addDays(end,-6)))+' – '+esc(dayLabel(end))+'</td><td>'+(r?'<b>'+N1(r.avg)+' kg</b>':'—')+'</td><td>'+(r?r.n:'—')+'</td><td>'+(r&&p?SG(r.avg-p.avg,2):'—')+'</td></tr>')}
+ h+='<details><summary><b>Last 8 weeks</b> · week-by-week average</summary><div class="scroll"><table style="min-width:0"><thead><tr><th>Week</th><th>Average</th><th>Weigh-ins</th><th>Change</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div></details>';
+ h+='<p class="note">The average uses the weigh-ins in each 7-day window (at least 3 needed; readings flagged as outliers are left out). Single-week changes of ±0.5 kg are normal because glycogen and water move with carbohydrate intake, so judge the direction over 3–4 weeks. The plan rate is '+N2(SET.rate)+' kg/week, which is far smaller than that noise: expect to see it only over several weeks.</p></section>';
+ return h;
+}
 function weightChart(){
  const NDAYS=56,start=addDays(TODAY,-(NDAYS-1)),days=[];for(let i=0;i<NDAYS;i++)days.push(addDays(start,i));
- const pts=[],tr=[];days.forEach((k,i)=>{if(W[k]!=null)pts.push([i,W[k]]);const t=trendAt(k);if(t!=null)tr.push([i,t])});
+ const pts=[],tr=[],rl=[];days.forEach((k,i)=>{if(W[k]!=null)pts.push([i,W[k]]);const t=trendAt(k);if(t!=null)tr.push([i,t]);const r=rollW(k);if(r)rl.push([i,r.avg])});
  if(pts.length<2)return'<p class="note">Not enough weights to chart.</p>';
- const ys=pts.map(p=>p[1]).concat(tr.map(p=>p[1]));let lo=Math.floor((Math.min(...ys)-.2)*2)/2,hi=Math.ceil((Math.max(...ys)+.2)*2)/2;
+ const ys=pts.map(p=>p[1]).concat(tr.map(p=>p[1]),rl.map(p=>p[1]));let lo=Math.floor((Math.min(...ys)-.2)*2)/2,hi=Math.ceil((Math.max(...ys)+.2)*2)/2;
  const w=640,h=220,L=42,R=10,T=10,B=24,X=i=>L+i/(NDAYS-1)*(w-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(h-T-B);
  let s='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Weight and trend">';
  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+='<line x1="'+L+'" x2="'+(w-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#2a4054"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v.toFixed(1)+'</text>'}
  for(let i=0;i<NDAYS;i+=14)s+='<text x="'+X(i)+'" y="'+(h-6)+'" text-anchor="middle">'+days[i].slice(5)+'</text>';
  s+='<polyline fill="none" stroke="#40b8a0" stroke-width="2.5" points="'+tr.map(p=>X(p[0])+','+Y(p[1])).join(' ')+'"/>';
+ s+='<polyline fill="none" stroke="#e8b04a" stroke-width="2.5" stroke-dasharray="6 3" points="'+rl.map(p=>X(p[0])+','+Y(p[1])).join(' ')+'"/>';
  s+=pts.map(p=>WOUT[days[p[0]]]?'<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="3.5" fill="none" stroke="#8595a5" stroke-width="1.5"/>':'<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="3" fill="#6fb3ff" opacity=".85"/>').join('');
- return s+'</svg><p class="note">Blue dots are daily weigh-ins; the teal line is a smoothed trend. Day-to-day swings of 0.5–1 kg are normal when carbohydrate intake moves between rest and long-ride days (glycogen binds water), so judge the line, not the dots. A hollow grey ring is a reading more than 1 kg away from the median of the surrounding two weeks; the trend and slope ignore it.</p>';
+ return s+'</svg><p class="note">Blue dots are daily weigh-ins; the teal line is a smoothed trend; the dashed amber line is the rolling 7-day average. Day-to-day swings of 0.5–1 kg are normal when carbohydrate intake moves between rest and long-ride days (glycogen binds water), so judge the line, not the dots. A hollow grey ring is a reading more than 1 kg away from the median of the surrounding two weeks; the trend and slope ignore it.</p>';
 }
 function intakeChart(){
  const NDAYS=28,start=addDays(TODAY,-NDAYS),days=[];for(let i=0;i<NDAYS;i++)days.push(addDays(start,i));
@@ -487,6 +591,7 @@ function renderTrend(){
  let h='<section class="panel"><h2>Weight trend</h2>'+weightChart()+'<div class="grid"><div class="m"><small>Current trend weight</small><b>'+N1(weightKg())+' kg</b><small>used for g/kg targets</small></div>'
   +'<div class="m"><small>28-day slope</small><b>'+(wk!=null?SG(wk,2)+' kg/wk':'—')+'</b><small>'+(cal.se!=null?'± '+N2(cal.se*7*2)+' (95%)':'needs ≥8 weigh-ins over ≥14 days')+' · '+cal.pts+' weigh-ins</small></div>'
   +'<div class="m"><small>Body-fat (smart scale)</small><b>'+N1(bodyFat())+'%</b><small>noisy; fat-free mass ≈ '+N1(ffmKg())+' kg</small></div></div></section>';
+ h+=rollingPanel();
  h+='<section class="panel"><h2>Energy calibration</h2><p class="note">Window: 28 days to yesterday. Maintenance in <b>logged kcal</b> = average logged intake − (weight slope × 7,700 kcal/kg). Using logged units means consistent under-reporting cancels out; athletes under-report by about 19% on average against doubly labelled water, so absolute figures from a food diary are not trustworthy on their own.</p>'
   +'<div class="grid"><div class="m"><small>Valid logged days</small><b>'+cal.valid+' / 28</b><small>need 10</small></div>'
   +'<div class="m"><small>Average logged intake</small><b>'+N0(cal.avgIn)+' kcal</b></div>'
@@ -528,12 +633,12 @@ function renderSettingsNote(){
  const n=$('setNote'),j=$('setJson');if(!n||!j)return;
  const ks=Object.keys(LOCAL);
  n.textContent='Shared file: '+SHARED_STATE+'. Changed on this device: '+(ks.length?ks.map(k=>CFG.find(c=>c[0]===k)?CFG.find(c=>c[0]===k)[1]:k).join(', '):'nothing')+'.';
- j.value=JSON.stringify(Object.assign({},SET,{excluded:Object.assign({},SH_EX,EXCL),complete:Object.assign({},SH_TR,TRUST)}),null,2);
+ j.value=JSON.stringify(Object.assign({},SET,{excluded:Object.assign({},SH_EX,EXCL),complete:Object.assign({},SH_TR,TRUST),dayType:Object.assign({},SH_OVR,OVR)}),null,2);
 }
 /* ============ boot ============ */
 function renderAll(keepSettings){
  CACHE.clear();$('err').textContent='';
- try{renderToday();renderWeek();renderReview();renderTrend();if(!keepSettings)renderSettings();renderSettingsNote()}catch(e){console.error(e);$('err').textContent='Render error: '+e.message}
+ try{renderToday();renderWeek();renderReview();renderTrend();bindOvr();if(!keepSettings)renderSettings();renderSettingsNote()}catch(e){console.error(e);$('err').textContent='Render error: '+e.message}
 }
 async function getJSON(path){const u=new URL(path,location.href);u.searchParams.set('_r',Date.now());const r=await fetch(u.toString(),{cache:'no-store'});if(!r.ok)throw Error(path+': HTTP '+r.status);return r.json()}
 let busy=false;
@@ -544,7 +649,7 @@ async function refresh(){
  [['Intervals',ingestIntervals],['Nutrition',ingestHealth],['History',ingestHistory]].forEach(([n,fn],i)=>{
   if(res[i].status==='fulfilled'){try{fn(res[i].value)}catch(e){errs.push(n+': '+e.message)}}else errs.push(n+': '+res[i].reason.message)});
  if(res[3].status==='fulfilled'){SHARED=numOnly(res[3].value);SHARED_STATE='loaded ('+Object.keys(SHARED).length+' values)'}else{SHARED={};SHARED_STATE='not found, using built-in defaults'}
- {const v=(res[3].status==='fulfilled'&&res[3].value)||{};const ob=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};SH_EX=ob(v.excluded);SH_TR=ob(v.complete)}
+ {const v=(res[3].status==='fulfilled'&&res[3].value)||{};const ob=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};SH_EX=ob(v.excluded);SH_TR=ob(v.complete);SH_OVR=ob(v.dayType)}
  applySettings();
  rebuild();renderAll();renderSettingsNote();
  const t=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
