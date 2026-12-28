@@ -1,5 +1,33 @@
 [
 {
+  "date": "2026-12-28",
+"calorie_samples": 2,
+  "calories": 1180.28234863281,
+  "carbs": 124.675132751465,
+  "protein": 98.6351928710938,
+  "fat": 27.1507978439331
+},{
+  "date": "2026-12-27",
+"calorie_samples": 0,
+  "calories": null,
+  "carbs": null,
+  "protein": null,
+  "fat": null
+},{
+  "date": "2026-12-26",
+"calorie_samples": 0,
+  "calories": null,
+  "carbs": null,
+  "protein": null,
+  "fat": null
+},{
+  "date": "2026-12-25",
+"calorie_samples": 0,
+  "calories": null,
+  "carbs": null,
+  "protein": null,
+  "fat": null
+},{
   "date": "2026-12-24",
 "calorie_samples": 3,
   "calories": 1720.84234619141,
@@ -265,33 +293,5 @@
   "carbs": 320.902835845947,
   "protein": 175.343591690063,
   "fat": 75.0269994735718
-},{
-  "date": "2026-11-16",
-"calorie_samples": 4,
-  "calories": 2039.22412109375,
-  "carbs": 214.64274597168,
-  "protein": 168.47087097168,
-  "fat": 50.2025136947632
-},{
-  "date": "2026-11-15",
-"calorie_samples": 5,
-  "calories": 3404.53924560547,
-  "carbs": 472.635833740234,
-  "protein": 165.072555541992,
-  "fat": 85.2180662155151
-},{
-  "date": "2026-11-14",
-"calorie_samples": 4,
-  "calories": 2565.521484375,
-  "carbs": 311.159812927246,
-  "protein": 167.739807128906,
-  "fat": 69.1011075973511
-},{
-  "date": "2026-11-13",
-"calorie_samples": 4,
-  "calories": 2749.83139038086,
-  "carbs": 260.101585388184,
-  "protein": 146.387447357178,
-  "fat": 102.618434906006
 }
 ]
