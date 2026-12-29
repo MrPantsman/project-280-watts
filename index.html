@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1420"><title>Project 270 · Fuel V30</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1420"><title>Project 270 · Fuel V32</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1420;--panel:#162638;--panel2:#1d3248;--line:#34495d;--text:#e9f2fc;--muted:#a9bed0;--teal:#40b8a0;--amber:#f3c36d;--red:#f27b7b;--green:#4bc69a;--blue:#6fb3ff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif}
@@ -29,7 +29,7 @@ ul{margin:6px 0 6px 18px;padding:0}li{margin:3px 0;line-height:1.45}
 @media(max-width:560px){.row{grid-template-columns:70px 1fr 96px}.nav{grid-template-columns:repeat(3,1fr)}.tab{font-size:13px;padding:8px 4px}.big{font-size:19px}}
 </style></head><body><main>
 <div class="muted" style="font-size:12px;letter-spacing:.05em">PROJECT 270 · CYCLING NUTRITION</div>
-<h1>Fuel <span style="font-size:13px;color:var(--muted);font-weight:400">V30 · what to eat</span></h1>
+<h1>Fuel <span style="font-size:13px;color:var(--muted);font-weight:400">V32 · 150 g chicken packs, whey only when useful</span></h1>
 <p class="note" id="status">Loading data…</p>
 <nav class="nav" id="nav">
 <button class="tab" data-p="today" aria-selected="true">Today</button><button class="tab" data-p="eat" aria-selected="false">Eat</button><button class="tab" data-p="week" aria-selected="false">Week</button><button class="tab" data-p="review" aria-selected="false">Review</button><button class="tab" data-p="trend" aria-selected="false">Trend</button><button class="tab" data-p="settings" aria-selected="false">Settings</button></nav>
@@ -389,7 +389,7 @@ function timelineHtml(d,tmw){
   const row=(t,txt,past)=>rows.push('<tr'+(past?' style="opacity:.55"':'')+'><td style="white-space:nowrap"><b>'+t+'</b></td><td>'+txt+'</td></tr>');
   if(pend.length){
    if(big){const full=r5(w*(heavy?2:1)),quick=r5(w*.5);
-    if(b.start<510)row(hm(b.start-60)+'–'+hm(b.start-30),'<b>Before:</b> about '+quick+' g (0.5 g/kg) of easy carbohydrate (banana, bagel with jam, juice) and a carbohydrate-rich evening meal the night before. If you are up 2–3 h early, a bigger '+full+' g meal is better (ACSM range 1–4 g/kg at 1–4 h before). The 0.5 g/kg amount is a judgement: test it in training, not on a key day.',isToday&&nowM>b.start-30);
+    if(b.start<=540)row(hm(b.start-60)+'–'+hm(b.start-30),'<b>Before:</b> about '+quick+' g (0.5 g/kg) of easy carbohydrate (banana, bagel with jam, juice) and a carbohydrate-rich evening meal the night before. If you are up 2–3 h early, a bigger '+full+' g meal is better (ACSM range 1–4 g/kg at 1–4 h before). The 0.5 g/kg amount is a judgement: test it in training, not on a key day.',isToday&&nowM>b.start-30);
     else row(hm(b.start-180)+'–'+hm(b.start-60),'<b>Before:</b> about '+full+' g carbohydrate ('+(heavy?'2':'1')+' g/kg, low fibre) 1–3 h before; the ACSM range is 1–4 g/kg at 1–4 h before. If you have less time, about '+quick+' g (0.5 g/kg, a judgement).',isToday&&nowM>b.start-60)}
    else row(hm(b.start-120)+'–'+hm(b.start-30),'<b>Before:</b> optional light carbohydrate snack; no special loading needed.',isToday&&nowM>b.start-30);
   }
@@ -485,7 +485,7 @@ function renderToday(){
  root.querySelectorAll('#mealChips .chip').forEach(b=>b.addEventListener('click',()=>{MEALS=+b.dataset.n;renderToday()}));
 }
 
-/* ============ EAT: what to eat (V30) ============ */
+/* ============ EAT: what to eat (V32) ============ */
 /* id:[name, unit, kcal, carb, fat, protein (per 1 unit), group, fruit/veg portions per unit, note]
    Values come from the athlete's own MyFitnessPal entries (Dec 2026) unless the note says "typical". */
 const EF={
@@ -505,7 +505,7 @@ const EF={
  apple:['Apple','medium',78,18,0,0,'Fruit and veg',1,'typical'],
  berries:['Mixed berries (fresh or frozen)','g',.42,.08,0,.01,'Fruit and veg',.0125,'typical'],
  rice:['Tilda wholegrain and wild rice (pouch)','g',1.35,.232,.025,.032,'Cupboard'],
- chicken:['Cooked flame-grilled chicken','g',1.37,.006,.026,.28,'Meat and fish'],
+ chicken:['Cooked flame-grilled chicken','g',1.473,0,.027,.313,'Meat and fish'],
  chilli:['Merchant 3-bean and lentil chilli','g',.779,.121,.004,.043,'Cupboard',.0036],
  thai:['Merchant Thai green lentil curry','g',.989,.121,.021,.054,'Cupboard',.0036],
  pasta:['Pasta, weighed as you log it','g',1.91,.37,.01,.07,'Cupboard'],
@@ -532,35 +532,46 @@ const EF={
  ritz:['Ritz Cracker Breaks','packet',146,21,6,3,'Treats'],
  snick:['Snickers ice cream','bar',170,17,11,3,'Treats'],
  bun:['Iced Belgian bun','bun',292,50,8,5,'Treats'],
+ nrgy:['Nduranz Nrgy 90 powder in water','g',3.7,.92,0,0,'Ride fuel'],
  freddo:['Freddo','bar',95,10,6,1,'Treats']
 };
 /* meal: [label, items]; item: [food, usual, min, max, step] */
 const EM={
+ p:{
+  drink:['Small carb drink',[['nrgy',40,30,50,10]]],
+  banana:['Banana',[['banana',1,1,1,1]]],
+  bagel:['Half a bagel with jam',[['bagel',.5,.5,.5,.5],['jam',15,15,15,5]]],
+  both:['Small carb drink and a banana',[['nrgy',30,20,40,10],['banana',1,1,1,1]]],
+  none:['Nothing before',[]],
+  full:['Full breakfast first (race day)',[]]
+ },
  b:{
-  porridge:['Porridge, whey and berries',[['oats',65,45,100,5],['almondmilk',165,165,165,5],['sultanas',20,0,30,10],['seeds',5,0,15,5],['berries',80,80,80,10],['whey',25,25,30,5],['milk',100,100,100,10]]],
-  beans:['Beans and eggs on toast, whey',[['beans',200,200,200,50],['toast',2,1,4,1],['egg',2,1,3,1],['whey',25,0,30,5],['milk',100,100,100,10]]],
-  eggs:['Eggs on toast, whey, fruit',[['toast',2,1,4,1],['egg',2,2,3,1],['berries',80,80,80,10],['whey',25,0,30,5],['milk',100,100,100,10]]],
-  fage:['Yoghurt, granola and berries',[['fage',250,150,300,50],['granola',40,20,70,10],['berries',120,80,160,40],['jam',15,0,30,5],['whey',0,0,25,5],['milk',100,100,100,10]]],
+  porridge:['Porridge, whey and berries',[['oats',65,45,100,5],['almondmilk',165,165,165,5],['sultanas',20,0,30,10],['seeds',5,0,15,5],['berries',80,80,80,10],['whey',25,25,25,5],['milk',100,100,100,10]]],
+  beans:['Beans and eggs on toast',[['beans',200,200,200,50],['toast',2,1,4,1],['egg',2,1,3,1],['whey',0,0,25,25],['milk',100,100,100,10]]],
+  eggs:['Eggs on toast and fruit',[['toast',2,1,4,1],['egg',2,2,3,1],['berries',80,80,80,10],['whey',0,0,25,25],['milk',100,100,100,10]]],
+  fage:['Yoghurt, granola and berries',[['fage',250,150,300,50],['granola',40,20,70,10],['berries',120,80,160,40],['jam',15,0,30,5],['whey',0,0,25,25],['milk',100,100,100,10]]],
   almond:['Almond, egg and banana bake, whey',[['almonds',30,20,40,10],['egg',1,1,1,1],['banana',1,1,1,1],['syrup',2,0,4,1],['berries',80,80,80,10],['whey',30,25,30,5],['milk',100,100,100,10]]]
  },
  l:{
-  chilli:['Chicken, 3-bean chilli and rice',[['chicken',130,90,170,10],['chilli',280,280,280,140],['rice',100,0,250,25],['spinach',40,40,40,10]]],
-  thai:['Chicken, Thai lentil curry and rice',[['chicken',130,90,170,10],['thai',280,280,280,140],['rice',100,0,250,25],['spinach',40,40,40,10]]],
-  pasta:['Chicken pasta with tomato sauce',[['chicken',130,90,170,10],['pasta',150,75,300,25],['sauce',1,1,1,1],['spinach',80,80,80,10]]],
+  chilli:['Chicken, 3-bean chilli and rice',[['chicken',150,150,150,10],['chilli',280,280,280,140],['rice',100,0,250,25],['spinach',40,40,40,10]]],
+  thai:['Chicken, Thai lentil curry and rice',[['chicken',150,150,150,10],['thai',280,280,280,140],['rice',100,0,250,25],['spinach',40,40,40,10]]],
+  pasta:['Chicken pasta with tomato sauce',[['chicken',150,150,150,10],['pasta',150,75,300,25],['sauce',1,1,1,1],['spinach',80,80,80,10]]],
   eggs:['Eggs on seeded toast, mushrooms and pepper',[['egg',3,2,3,1],['seeded',2,1,3,1],['mushpep',120,120,120,10],['feta',15,0,30,15]]]
  },
  d:{
   salmon:['Salmon, sweet potato and greens',[['salmon',150,110,200,10],['sweetp',250,100,500,50],['veg',160,160,160,10],['oil',1,0,2,.5]]],
   coron:['Coronation chicken, sweet potato and greens',[['coron',150,110,190,10],['sweetp',250,100,500,50],['veg',160,160,160,10],['oil',.5,0,2,.5]]],
   honey:['Honey soy chicken, rice and greens',[['honey',1,1,1.5,.5],['rice',150,50,350,25],['veg',160,160,160,10],['oil',.5,0,2,.5]]],
-  fajita:['Chicken flatbreads with butter beans',[['fajita',140,110,180,10],['flat',2,1,3,.5],['butterb',120,0,120,40],['mushpep',100,100,100,10],['oil',1,0,1.5,.5]]],
+  fajita:['Chicken flatbreads with butter beans',[['fajita',140,110,180,10],['flat',1.5,1,3,.5],['butterb',120,0,120,40],['mushpep',100,100,100,10],['oil',1,0,1.5,.5]]],
   chips:['Chicken, oven chips and greens',[['chicken',140,100,180,10],['chips',200,100,400,25],['veg',160,160,160,10]]],
   pasta:['Chicken pasta with tomato sauce',[['chicken',130,90,170,10],['pasta',150,75,350,25],['sauce',1,1,1,1],['veg',120,120,120,10]]],
   lasagne:['Beef lasagne and salad',[['lasagne',480,320,480,80],['spinach',80,80,80,10]]]
  }
 };
+const EARLY=540; /* rides starting by 09:00: small carbs first, main breakfast after */
+const firstRide=d=>{const a=d.c.rides.map(sessStart).filter(x=>!x.assumed).map(x=>x.min);return a.length?Math.min(...a):null};
 const TREATS=['slices','ritz','snick','bun','freddo'];
-const SLOT={b:'Breakfast',l:'Lunch',d:'Dinner',s:'Snacks'};
+const SLOT={p:'Before you ride',b:'Breakfast',l:'Lunch',d:'Dinner',s:'Snacks'};
 let EAT={};try{EAT=JSON.parse(localStorage.getItem('p280v30_eat')||'{}')||{}}catch(e){}
 let EATDAY=0;
 function saveEat(){try{for(const k in EAT)if(diffDays(TODAY,k)>14)delete EAT[k];localStorage.setItem('p280v30_eat',JSON.stringify(EAT))}catch(e){}}
@@ -573,14 +584,16 @@ function eatChoice(d){
   t:d.c.tier==='long'?{slices:1,snick:1}:hard?{slices:1}:{}};
  const o=EAT[d.date]||{},r={hard};
  for(const s of['b','l','d'])r[s]=EM[s][o[s]]?o[s]:def[s];
- r.t=o.t||def.t;return r;
+ const fr=firstRide(d);r.early=fr!=null&&fr<=EARLY;r.p=r.early?(EM.p[o.p]?o.p:'drink'):'none';
+ r.t=o.t||def.t;r.nw=!!o.nw;return r;
 }
 function eatItems(d,ch){
  const it=[];
- for(const s of['b','l','d'])for(const x of EM[s][ch[s]][1]){const u=ch.hard&&(x[0]==='rice'||x[0]==='pasta')?Math.round(x[1]*1.75/25)*25:x[1];it.push({s,f:x[0],u,q:u,lo:x[2],hi:x[3],st:x[4]})}
+ for(const s of['p','b','l','d'])for(const x of EM[s][ch[s]][1]){const u=ch.hard&&(x[0]==='rice'||x[0]==='pasta')?Math.round(x[1]*1.75/25)*25:x[1];it.push({s,f:x[0],u,q:u,lo:x[2],hi:x[3],st:x[4]})}
+ if(ch.nw)for(const x of it)if(x.f==='whey')x.q=x.u=x.lo=x.hi=0;
  const sn=(f,u,lo,hi,st)=>it.push({s:'s',f,u,q:u,lo,hi,st});
  if(ch.b!=='fage'){sn('fage',150,100,250,50);sn('berries',80,80,80,10);sn('granola',ch.hard?20:10,0,40,10)}
- sn('banana',1,ch.hard?1:0,ch.hard?2:1,1);sn('apple',1,0,1,1);
+ sn('banana',1,ch.hard&&!['banana','both'].includes(ch.p)?1:0,ch.hard?2:1,1);sn('apple',1,1,1,1);
  if(ch.hard||d.C-(d.c.fuelG||0)>270){sn('bagel',1,0,2,.5);sn('jam',20,0,40,10)}
  for(const t of TREATS)if(ch.t[t]>0)it.push({s:'s',f:t,u:ch.t[t],q:ch.t[t],lo:ch.t[t],hi:ch.t[t],st:1});
  return it;
@@ -590,8 +603,10 @@ function eatPlan(d){
  const ch=eatChoice(d),it=eatItems(d,ch),fuel=d.c.fuelG||0;
  const T={k:Math.max(0,d.intake-4*fuel),c:Math.max(0,d.C-fuel),p:d.P,f:d.fat};
  const cost=()=>{const a=eatSum(it);let z=((a.k-T.k)/40)**2+((a.c-T.c)/8)**2+((a.p-T.p)/(a.p<T.p?5:14))**2+((a.f-T.f)/25)**2;
-  for(const x of it)if(x.hi>x.lo)z+=.6*((x.q-x.u)/(x.hi-x.lo))**2;
-  const bg=it.find(x=>x.f==='bagel'),jm=it.find(x=>x.f==='jam'&&x.s==='s');if(bg&&jm){if(bg.q===0&&jm.q>0)z+=20;if(jm.q>30*bg.q)z+=5}
+  const wh=it.find(x=>x.f==='whey');if(wh&&wh.lo===0&&wh.q>0)z+=6;
+  for(const x of it)if(x.hi>x.lo)z+=2*((x.q-x.u)/(x.hi-x.lo))**2;
+  if(!ch.hard)for(const m of['b','l','d']){const k=eatSum(it.filter(x=>x.s===m)).k;if(k>700)z+=((k-700)/60)**2}
+  const bg=it.find(x=>x.f==='bagel'&&x.s==='s'),jm=it.find(x=>x.f==='jam'&&x.s==='s');if(bg&&jm){if(bg.q===0&&jm.q>0)z+=20;if(jm.q>30*bg.q)z+=5}
   const fg=it.find(x=>x.f==='fage'&&x.s==='s'),gr=it.find(x=>x.f==='granola'&&x.s==='s');if(fg&&gr&&fg.q===0&&gr.q>0)z+=20;
   return z};
  const v=it.filter(x=>x.hi>x.lo),okq=(x,q)=>q>=x.lo-1e-9&&q<=x.hi+1e-9;let best=cost();
@@ -611,7 +626,8 @@ function eatMealHtml(P,s){
  const its=P.it.filter(x=>x.s===s&&x.q>0),a=eatSum(its),ch=P.ch;
  let h='<section class="panel"><h2>'+SLOT[s]+' <span class="muted" style="font-size:13px;font-weight:400">'+N0(a.k)+' kcal · '+N0(a.c)+' g carbs · '+N0(a.p)+' g protein</span></h2>';
  if(s!=='s')h+='<select data-meal="'+s+'" aria-label="Swap '+SLOT[s].toLowerCase()+'">'+Object.keys(EM[s]).map(k=>'<option value="'+k+'"'+(k===ch[s]?' selected':'')+'>'+esc(EM[s][k][0])+'</option>').join('')+'</select>';
- h+='<table style="min-width:0;font-size:15px;margin-top:8px"><tbody>'+its.map(x=>'<tr><td style="white-space:nowrap;width:110px"><b>'+qtyTxt(x.f,x.q)+'</b></td><td>'+esc(EF[x.f][0])+'</td></tr>').join('')+'</tbody></table>';
+ if(its.length)h+='<table style="min-width:0;font-size:15px;margin-top:8px"><tbody>'+its.map(x=>'<tr><td style="white-space:nowrap;width:110px"><b>'+qtyTxt(x.f,x.q)+'</b></td><td>'+esc(EF[x.f][0])+'</td></tr>').join('')+'</tbody></table>';
+ if(s==='b')h+='<div class="chips"><button class="chip" data-nw aria-pressed="'+ch.nw+'">No whey today</button></div>';
  if(s==='s')h+='<p class="note" style="margin-bottom:2px">Fancy a treat? Tap it and the rest of the day adjusts.</p><div class="chips">'+TREATS.map(t=>'<button class="chip" data-treat="'+t+'" aria-pressed="'+(ch.t[t]>0)+'">'+esc(EF[t][0])+(ch.t[t]>1?' ×'+ch.t[t]:'')+'</button>').join('')+'</div>';
  return h+'</section>';
 }
@@ -625,13 +641,13 @@ function eatBikeHtml(P){
   else if(g<10)h+='Water is enough.';
   else h+='<b>'+N0(g)+' g carbohydrate</b>, about '+N0(Math.round(g/.924/5)*5)+' g of Nduranz Nrgy 90 powder. Swap 46 g of powder carbs for one SiS Beta Fuel chew bar if you want something to chew.';
   h+='</p>';
-  if(!r.done&&r.mins>=45&&r.int!=='easy'||!r.done&&r.mins>=120)h+='<p class="note">'+(st.min<510?'Early start: have the banana or half the bagel before you ride and breakfast after.':st.min<720?'Eat breakfast about 3 hours before. Have the bagel or banana about an hour before you start, then lunch when you finish.':'Have your last full meal 2–3 hours before and the bagel or banana about an hour before.')+'</p>';
+  if(!r.done&&r.mins>=45&&r.int!=='easy'||!r.done&&r.mins>=120)h+='<p class="note">'+(P.ch.early?(P.ch.p==='full'?'Finish breakfast 2–3 hours before the start.':'Have your main breakfast when you finish.'):st.min<720?'Eat breakfast about 3 hours before. Have the bagel or banana about an hour before you start, then lunch when you finish.':'Have your last full meal 2–3 hours before and the bagel or banana about an hour before.')+'</p>';
  }
  return h+'</section>';
 }
 function shopHtml(rows){
  const tot={};let powder=0;
- for(const r of rows){const P=eatPlan(r);for(const x of P.it)if(x.q>0)tot[x.f]=(tot[x.f]||0)+x.q;for(const s of r.c.rides)if(!s.done)powder+=s.fuel.g*s.mins/60/.924}
+ for(const r of rows){const P=eatPlan(r);for(const x of P.it)if(x.q>0){if(x.f==='nrgy')powder+=x.q;else tot[x.f]=(tot[x.f]||0)+x.q}for(const s of r.c.rides)if(!s.done)powder+=s.fuel.g*s.mins/60/.924}
  const G={};for(const f in tot)(G[EF[f][6]]=G[EF[f][6]]||[]).push(f);
  let h='<section class="panel"><details><summary><b>Shopping list</b> · next 7 days</summary><div class="grid" style="margin-top:10px">';
  for(const g of['Fruit and veg','Meat and fish','Chilled','Bakery','Cupboard','Frozen','Treats'])if(G[g])h+='<div class="m"><small>'+g+'</small><ul style="font-size:14px">'+G[g].map(f=>'<li>'+esc(EF[f][0])+': <b>'+qtyTxt(f,EF[f][1]==='g'||EF[f][1]==='ml'?Math.ceil(tot[f]/10)*10:tot[f])+'</b></li>').join('')+'</ul></div>';
@@ -645,14 +661,15 @@ function renderEat(){
  h+='<section class="panel"><h2>'+esc(dayLabel(d.date))+' '+tag(d.c.tier)+'</h2><p><b>'+esc(d.c.label)+'</b></p>'+dayTypeSel(d.date,d.c)
   +'<div class="grid"><div class="m"><small>Food today</small><b>'+N0(s.k)+' kcal</b><small>target '+N0(T.k)+(P.fuel>0?' · plus '+N0(4*P.fuel)+' on the bike':'')+'</small></div>'
   +'<div class="m"><small>Carbs from food</small><b>'+N0(s.c)+' g</b><small>target '+N0(T.c)+' g</small></div>'
-  +'<div class="m"><small>Protein</small><b>'+N0(s.p)+' g</b><small>target '+N0(T.p)+' g</small></div>'
+  +'<div class="m"><small>Protein</small><b>'+N0(s.p)+' g</b><small>target '+N0(T.p)+' g · fine from '+N0(1.7*d.w)+'</small></div>'
   +'<div class="m"><small>Fat</small><b>'+N0(s.f)+' g</b><small>target '+N0(T.f)+' g</small></div>'
   +'<div class="m"><small>Fruit and veg</small><b>'+N0(P.fv)+' portions</b><small>80 g each, aim for 5 or more</small></div></div>';
- if(off(s.k,T.k,120)||off(s.c,T.c,25)||s.p<T.p-12)h+='<p class="warn">These choices do not quite fit today\'s target. Swap a meal or drop a treat to get closer.</p>';
+ if(off(s.k,T.k,120)||off(s.c,T.c,25)||s.p<1.7*d.w)h+='<p class="warn">These choices do not quite fit today\'s target. Swap a meal or drop a treat to get closer.</p>';
  h+='<h3>Weight goal</h3><div class="chips"><button class="chip" data-rate="0" aria-pressed="'+(SET.rate===0)+'">Hold (ill, away or race week)</button><button class="chip" data-rate="0.15" aria-pressed="'+(SET.rate===.15)+'">Lean out slowly</button></div>'+(SET.rate!==0&&SET.rate!==.15?'<p class="note">Settings currently use '+N2(SET.rate)+' kg a week.</p>':'')
   +'</section>';
- const st0=d.c.rides.length?Math.min(...d.c.rides.map(r=>sessStart(r).min)):0,bk=eatBikeHtml(P);
- h+=eatMealHtml(P,'b')+(st0<750?bk:'')+eatMealHtml(P,'l')+eatMealHtml(P,'s')+(st0>=750?bk:'')+eatMealHtml(P,'d')+shopHtml(rows);
+ const st0=d.c.rides.length?Math.min(...d.c.rides.map(r=>sessStart(r).min)):0,bk=eatBikeHtml(P),B=eatMealHtml(P,'b');
+ h+=P.ch.early?eatMealHtml(P,'p')+(P.ch.p==='full'?B+bk:bk+B):B+(st0<750?bk:'');
+ h+=eatMealHtml(P,'l')+eatMealHtml(P,'s')+(!P.ch.early&&st0>=750?bk:'')+eatMealHtml(P,'d')+shopHtml(rows);
  h+='<section class="panel"><details><summary><b>How this works</b></summary><p class="note">The day\'s calories, carbohydrate, protein and fat come from the same engine as the Today and Week tabs. This page picks meals from your own food diary, then adjusts portions within sensible limits until the day adds up. It plans the whole day and does not subtract what you have already logged; use "What\'s left today" on the Today tab for that. Food values are from your MyFitnessPal entries. Fage, granola, apple, berries and spinach are typical values, so check the packs.</p></details></section>';
  root.innerHTML=h;
  const on=(q,fn,ev)=>root.querySelectorAll(q).forEach(b=>b.addEventListener(ev||'click',()=>fn(b)));
@@ -660,6 +677,7 @@ function renderEat(){
  on('[data-day]',b=>{EATDAY=+b.dataset.day;renderEat();bindOvr(root)});
  on('[data-rate]',b=>{setSetting('rate',+b.dataset.rate);renderAll()});
  on('[data-meal]',b=>{E()[b.dataset.meal]=b.value;saveEat();renderEat();bindOvr(root)},'change');
+ on('[data-nw]',()=>{E().nw=!P.ch.nw;saveEat();renderEat();bindOvr(root)});
  on('[data-treat]',b=>{const t=Object.assign({},P.ch.t),k=b.dataset.treat;t[k]=((t[k]||0)+1)%3;E().t=t;saveEat();renderEat();bindOvr(root)});
 }
 
